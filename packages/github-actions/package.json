@@ -1,0 +1,11 @@
+{
+  "name": "@yamforms/github-actions",
+  "version": "0.0.0",
+  "description": "Compile GitHub Actions workflow_dispatch inputs into a yamforms form",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "publishConfig": { "access": "public" },
+  "dependencies": { "@yamforms/core": "workspace:*", "re2js": "^2.13.1", "yaml": "^2.9.1" }
+}

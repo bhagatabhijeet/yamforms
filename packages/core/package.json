@@ -1,0 +1,11 @@
+{
+  "name": "@yamforms/core",
+  "version": "0.0.0",
+  "description": "Form model, conditional rules and validation for yamforms",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist"],
+  "publishConfig": { "access": "public" },
+  "dependencies": { "re2js": "^2.13.1" }
+}

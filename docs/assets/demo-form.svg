@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 470" width="880" height="470" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Design preview of the Deploy Service form for dev and prod">
+<rect width="880" height="470" rx="16" fill="#0b1020"/>
+<rect x="24" y="24" width="400" height="422" rx="12" fill="#121a30" stroke="#26324f" />
+<rect x="24" y="24" width="400" height="6" rx="3" fill="#6366f1" stroke="none" />
+<text x="48" y="66" fill="#eef2ff" font-size="20" font-weight="700">Deploy Service</text>
+<rect x="314" y="48" width="86" height="24" rx="12" fill="none" stroke="#6366f1" />
+<text x="357.0" y="64" fill="#6366f1" font-size="11" font-weight="700" text-anchor="middle">SANDBOX</text>
+<text x="48" y="92" fill="#94a3c8" font-size="12" >Branch: main</text>
+<text x="48" y="122" fill="#c7d2fe" font-size="13" font-weight="600">Environment</text>
+<rect x="48" y="132" width="352" height="38" rx="8" fill="#0b1020" stroke="#334166" />
+<text x="62" y="156" fill="#eef2ff" font-size="14" >dev</text>
+<path d="M374 148l6 6 6-6" fill="none" stroke="#94a3c8" stroke-width="2"/>
+<text x="48" y="200" fill="#c7d2fe" font-size="13" font-weight="600">Region</text>
+<rect x="48" y="210" width="352" height="38" rx="8" fill="#0b1020" stroke="#334166" />
+<text x="62" y="234" fill="#eef2ff" font-size="14" >us-east-1</text>
+<path d="M374 226l6 6 6-6" fill="none" stroke="#94a3c8" stroke-width="2"/>
+<text x="48" y="266" fill="#94a3c8" font-size="12" >1 of 2 regions, filtered by Environment</text>
+<rect x="48" y="386" width="352" height="42" rx="8" fill="#4f46e5" stroke="none" />
+<text x="224" y="413" fill="#ffffff" font-size="14" font-weight="700" text-anchor="middle">Run workflow</text>
+<rect x="456" y="24" width="400" height="422" rx="12" fill="#121a30" stroke="#26324f" />
+<rect x="456" y="24" width="400" height="6" rx="3" fill="#f59e0b" stroke="none" />
+<text x="480" y="66" fill="#eef2ff" font-size="20" font-weight="700">Deploy Service</text>
+<rect x="728" y="48" width="104" height="24" rx="12" fill="none" stroke="#f59e0b" />
+<text x="780.0" y="64" fill="#f59e0b" font-size="11" font-weight="700" text-anchor="middle">PRODUCTION</text>
+<text x="480" y="92" fill="#94a3c8" font-size="12" >Branch: main</text>
+<text x="480" y="122" fill="#c7d2fe" font-size="13" font-weight="600">Environment</text>
+<rect x="480" y="132" width="352" height="38" rx="8" fill="#0b1020" stroke="#f59e0b" />
+<text x="494" y="156" fill="#eef2ff" font-size="14" >prod</text>
+<path d="M806 148l6 6 6-6" fill="none" stroke="#94a3c8" stroke-width="2"/>
+<text x="480" y="200" fill="#c7d2fe" font-size="13" font-weight="600">Region</text>
+<rect x="480" y="210" width="352" height="38" rx="8" fill="#0b1020" stroke="#334166" />
+<text x="494" y="234" fill="#eef2ff" font-size="14" >eu-west-1</text>
+<path d="M806 226l6 6 6-6" fill="none" stroke="#94a3c8" stroke-width="2"/>
+<text x="480" y="266" fill="#94a3c8" font-size="12" >2 of 2 regions, filtered by Environment</text>
+<text x="480" y="290" fill="#c7d2fe" font-size="13" font-weight="600">Change ticket *</text>
+<rect x="480" y="300" width="352" height="38" rx="8" fill="#0b1020" stroke="#ef4444" />
+<text x="494" y="324" fill="#eef2ff" font-size="14" >CHG-48</text>
+<text x="480" y="356" fill="#f87171" font-size="12" >Use the format CHG-1234</text>
+<rect x="480" y="386" width="352" height="42" rx="8" fill="#b45309" stroke="none" />
+<text x="656" y="413" fill="#ffffff" font-size="14" font-weight="700" text-anchor="middle">Run workflow on PROD</text>
+</svg>

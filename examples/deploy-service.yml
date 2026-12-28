@@ -1,0 +1,32 @@
+name: Deploy Service
+
+on:
+  workflow_dispatch:
+    inputs:
+      # @form {"label": "Environment"}
+      env:
+        type: choice
+        options: [dev, prod]
+        default: dev
+        required: true
+
+      # @form {"label": "Region", "optionsWhen": {"field": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}}
+      region:
+        type: choice
+        options: [us-east-1, eu-west-1]
+        default: us-east-1
+        required: true
+
+      # @form {"label": "Change ticket", "placeholder": "CHG-1234", "showIf": {"field": "env", "equals": "prod"}, "requiredIf": {"field": "env", "equals": "prod"}, "pattern": "^CHG-[0-9]{4}$", "patternError": "Use the format CHG-1234"}
+      ticket:
+        type: string
+        required: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TARGET: ${{ inputs.env }}
+          REGION: ${{ inputs.region }}
+        run: echo "Deploying to $TARGET in $REGION"
