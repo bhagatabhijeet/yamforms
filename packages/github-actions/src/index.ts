@@ -1,4 +1,4 @@
-import type { Annotation, Field, FieldType, Form, Predicate, Value } from '@yamforms/core';
+import type { Annotation, Confirmation, Docs, Field, FieldType, Form, Predicate, ThemeSettings, Usage, Value } from '@yamforms/core';
 import { RE2JS } from 're2js';
 import { isMap, isScalar, parseDocument, visit } from 'yaml';
 
@@ -11,44 +11,82 @@ export interface CompileResult {
 
 const MAX_INPUTS = 25;
 const TYPES: FieldType[] = ['string', 'choice', 'boolean', 'number', 'environment'];
-const ANNOTATION = /^\s*#\s*@form\s+(.*)$/;
+const ANNOTATION = /^\s*#\s*@([\w-]+)\s*(.*)$/;
+const PLANNED = ['access', 'run', 'preset', 'secret', 'audit', 'deprecated'];
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
-const isText = (v: unknown) => typeof v === 'string';
+const isText = (v: unknown): v is string => typeof v === 'string';
 const isNumber = (v: unknown) => typeof v === 'number';
+const isTexts = (v: unknown) => Array.isArray(v) && v.every(isText);
 const isValue = (v: unknown): v is Value => ['string', 'number', 'boolean'].includes(typeof v);
+const oneOf = (...allowed: string[]) => (v: unknown) => isText(v) && allowed.includes(v);
 
 const isPredicate = (v: unknown): v is Predicate => {
-  if (!isObject(v) || typeof v.field !== 'string') return false;
+  if (!isObject(v) || !isText(v.field)) return false;
   const ops = Object.keys(v).filter((k) => k !== 'field');
   if (ops.length !== 1) return false;
   if (ops[0] === 'in') return Array.isArray(v.in) && v.in.every(isValue);
   return (ops[0] === 'equals' || ops[0] === 'notEquals') && isValue(v[ops[0]]);
 };
 
-/** Each annotation key: how to check its value, and which input types accept it. */
-const KEYS: Record<keyof Annotation, [(v: unknown) => boolean, FieldType[]?]> = {
-  label: [isText],
-  placeholder: [isText],
-  widget: [(v) => v === 'input' || v === 'textarea', ['string']],
-  pattern: [isText, ['string']],
-  patternError: [isText, ['string']],
-  minLength: [isNumber, ['string']],
-  maxLength: [isNumber, ['string']],
-  min: [isNumber, ['number']],
-  max: [isNumber, ['number']],
-  showIf: [isPredicate],
-  requiredIf: [isPredicate],
-  forbiddenIf: [isPredicate],
-  optionsWhen: [
-    (v) =>
-      isObject(v) &&
-      typeof v.field === 'string' &&
-      isObject(v.map) &&
-      Object.values(v.map).every((list) => Array.isArray(list) && list.every(isText)),
-    ['choice'],
-  ],
+// Only web links, so a workflow cannot smuggle in a `javascript:` URL.
+const isLinks = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every((l) => isObject(l) && isText(l.label) && isText(l.url) && /^https?:\/\//i.test(l.url));
+
+/** White button text needs a 4.5:1 contrast ratio against the accent. */
+const isAccent = (v: unknown) => {
+  if (!isText(v) || !/^#[0-9a-f]{6}$/i.test(v)) return false;
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(v.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) >= 4.5;
+};
+
+/** A key: how to check its value, and which input types accept it. */
+type Rule = [(v: unknown) => boolean, FieldType[]?];
+type Keys = Record<string, Rule>;
+
+const DOCS: Keys = { summary: [isText], help: [isText], example: [isText], links: [isLinks] };
+
+const FIELD: Record<string, Keys> = {
+  form: {
+    label: [isText],
+    placeholder: [isText],
+    widget: [oneOf('input', 'textarea'), ['string']],
+    group: [isText],
+    showIf: [isPredicate],
+  },
+  validate: {
+    required: [(v) => typeof v === 'boolean'],
+    requiredIf: [isPredicate],
+    forbiddenIf: [isPredicate],
+    pattern: [isText, ['string']],
+    patternError: [isText, ['string']],
+    minLength: [isNumber, ['string']],
+    maxLength: [isNumber, ['string']],
+    min: [isNumber, ['number']],
+    max: [isNumber, ['number']],
+  },
+  options: {
+    dependsOn: [isText, ['choice']],
+    map: [(v) => isObject(v) && Object.values(v).every(isTexts), ['choice']],
+  },
+  docs: DOCS,
+};
+
+const WORKFLOW: Record<string, Keys> = {
+  usage: { when: [isTexts], prerequisites: [isTexts], notFor: [isTexts], outcome: [isText] },
+  theme: {
+    preset: [oneOf('indigo', 'emerald', 'sunset')],
+    mode: [oneOf('dark', 'light')],
+    density: [oneOf('comfortable', 'compact')],
+    accent: [isAccent],
+  },
+  confirm: { message: [isText], acknowledge: [isText], when: [isPredicate] },
+  docs: DOCS,
 };
 
 function references(field: Field): string[] {
@@ -60,7 +98,8 @@ export function compileWorkflow(source: string): CompileResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   const fields: Field[] = [];
-  const result = { form: { fields }, errors, warnings };
+  const compiled: Form = { fields, submitLabel: 'Run workflow' };
+  const result = { form: compiled, errors, warnings };
 
   const doc = parseDocument(source);
   if (doc.errors.length > 0) {
@@ -72,7 +111,14 @@ export function compileWorkflow(source: string): CompileResult {
   const lineAt = (offset: number) => source.slice(0, offset).split('\n').length - 1;
 
   // Line numbers of every annotation comment. Text inside block scalars is not a comment.
-  const unused = new Set(lines.flatMap((line, i) => (ANNOTATION.test(line) ? [i] : [])));
+  // Other `@word` comments are left alone unless they carry JSON, which suggests a typo.
+  const known = [...Object.keys(FIELD), ...Object.keys(WORKFLOW), ...PLANNED];
+  const unused = new Set(
+    lines.flatMap((line, i) => {
+      const match = line.match(ANNOTATION);
+      return match && (known.includes(match[1]!) || match[2]!.startsWith('{')) ? [i] : [];
+    }),
+  );
   visit(doc, {
     Scalar(_, node) {
       if (node.type !== 'BLOCK_LITERAL' && node.type !== 'BLOCK_FOLDED') return;
@@ -80,6 +126,57 @@ export function compileWorkflow(source: string): CompileResult {
       for (let i = lineAt(start) + 1; i < lineAt(end); i++) unused.delete(i);
     },
   });
+
+  /** Parses the annotations in the comment block directly above a key. */
+  function annotations(offset: number, owner: string, allowed: Record<string, Keys>, type?: FieldType) {
+    const found: Record<string, Record<string, unknown>> = {};
+    for (let i = lineAt(offset) - 1; i >= 0 && /^\s*(#.*)?$/.test(lines[i]!); i--) {
+      if (!unused.delete(i)) continue;
+      const [, kind, json] = lines[i]!.match(ANNOTATION)!;
+      const at = `${owner}: @${kind}`;
+      const keys = Object.hasOwn(allowed, kind!) ? allowed[kind!]! : undefined;
+      if (!keys) {
+        if (PLANNED.includes(kind!)) errors.push(`${at} is planned but not supported yet`);
+        else errors.push(`${at} is not allowed here`);
+        continue;
+      }
+      if (found[kind!]) errors.push(`${at} appears more than once`);
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(json!);
+      } catch {
+        errors.push(`${at} is not valid JSON`);
+        continue;
+      }
+      if (!isObject(parsed)) {
+        errors.push(`${at} must be an object`);
+        continue;
+      }
+      const clean: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(parsed)) {
+        const rule = Object.hasOwn(keys, key) ? keys[key] : undefined;
+        if (!rule) errors.push(`${at}: unknown key "${key}"`);
+        else if (!rule[0](value)) errors.push(`${at}: invalid value for "${key}"`);
+        else if (type && rule[1] && !rule[1].includes(type)) errors.push(`${at}: "${key}" does not apply to ${type}`);
+        else clean[key] = value;
+      }
+      found[kind!] = clean;
+    }
+    return found;
+  }
+
+  const on = doc.get('on', true);
+  const dispatch = isMap(on)
+    ? on.items.find((p) => isScalar(p.key) && p.key.value === 'workflow_dispatch')
+    : undefined;
+  if (dispatch && isScalar(dispatch.key)) {
+    const found = annotations(dispatch.key.range![0], 'workflow', WORKFLOW);
+    compiled.usage = found.usage as Usage | undefined;
+    compiled.docs = found.docs as Docs | undefined;
+    compiled.theme = found.theme as ThemeSettings | undefined;
+    if (found.confirm && !found.confirm.message) errors.push('workflow: @confirm needs a message');
+    else compiled.confirm = found.confirm as Confirmation | undefined;
+  }
 
   const inputs = doc.getIn(['on', 'workflow_dispatch', 'inputs'], true);
   for (const pair of isMap(inputs) ? inputs.items : []) {
@@ -91,32 +188,12 @@ export function compileWorkflow(source: string): CompileResult {
     const type = (native.type ?? 'string') as FieldType;
     if (!TYPES.includes(type)) errors.push(`${name}: unsupported type "${String(type)}"`);
 
-    // Read the comment block directly above the input name.
-    const found: string[] = [];
-    for (let i = lineAt(pair.key.range![0]) - 1; i >= 0 && /^\s*(#.*)?$/.test(lines[i]!); i--) {
-      const match = lines[i]!.match(ANNOTATION);
-      if (!match) continue;
-      found.push(match[1]!);
-      unused.delete(i);
-    }
-    if (found.length > 1) errors.push(`${name}: more than one @form annotation`);
-
-    const form: Record<string, unknown> = {};
-    if (found[0] !== undefined) {
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(found[0]);
-      } catch {
-        errors.push(`${name}: @form is not valid JSON`);
-      }
-      if (parsed !== undefined && !isObject(parsed)) errors.push(`${name}: @form must be an object`);
-      for (const [key, value] of Object.entries(isObject(parsed) ? parsed : {})) {
-        const rule = Object.hasOwn(KEYS, key) ? KEYS[key as keyof Annotation] : undefined;
-        if (!rule) errors.push(`${name}: unknown key "${key}"`);
-        else if (!rule[0](value)) errors.push(`${name}: invalid value for "${key}"`);
-        else if (rule[1] && !rule[1].includes(type)) errors.push(`${name}: "${key}" does not apply to ${type}`);
-        else form[key] = value;
-      }
+    const found = annotations(pair.key.range![0], name, FIELD, type);
+    const form: Record<string, unknown> = { ...found.form, ...found.validate };
+    if (found.options) {
+      const { dependsOn, map } = found.options;
+      if (dependsOn && map) form.optionsWhen = { field: dependsOn, map };
+      else errors.push(`${name}: @options needs both "dependsOn" and "map"`);
     }
 
     fields.push({
@@ -127,10 +204,13 @@ export function compileWorkflow(source: string): CompileResult {
       default: isValue(native.default) ? native.default : undefined,
       options: Array.isArray(native.options) ? native.options.map(String) : [],
       form: form as Annotation,
+      docs: found.docs as Docs | undefined,
     });
   }
 
-  for (const i of unused) errors.push(`line ${i + 1}: @form is not attached to an input`);
+  for (const i of unused) {
+    errors.push(`line ${i + 1}: @${lines[i]!.match(ANNOTATION)![1]} is not attached to anything`);
+  }
   if (fields.length > MAX_INPUTS) errors.push(`GitHub allows at most ${MAX_INPUTS} inputs`);
 
   const byName = new Map(fields.map((f) => [f.name, f]));
@@ -155,6 +235,8 @@ export function compileWorkflow(source: string): CompileResult {
     }
   }
 
+  const confirmField = compiled.confirm?.when?.field;
+  if (confirmField && !byName.has(confirmField)) errors.push(`@confirm refers to unknown input "${confirmField}"`);
   const done = new Set<string>();
   const walk = (name: string, path: string[]) => {
     const field = byName.get(name);

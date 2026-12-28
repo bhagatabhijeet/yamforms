@@ -1,23 +1,30 @@
 name: Deploy Service
 
 on:
+  # @docs {"summary": "Deploys the service to one region."}
+  # @usage {"when": ["Releasing a tested build"], "prerequisites": ["The build passed CI"], "outcome": "The service runs in the chosen region."}
+  # @theme {"preset": "indigo"}
+  # @confirm {"message": "This changes production.", "acknowledge": "I have checked the change window", "when": {"field": "env", "equals": "prod"}}
   workflow_dispatch:
     inputs:
-      # @form {"label": "Environment"}
+      # @form {"label": "Environment", "group": "Target"}
       env:
         type: choice
         options: [dev, prod]
         default: dev
         required: true
 
-      # @form {"label": "Region", "optionsWhen": {"field": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}}
+      # @form {"label": "Region", "group": "Target"}
+      # @options {"dependsOn": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}
       region:
         type: choice
         options: [us-east-1, eu-west-1]
         default: us-east-1
         required: true
 
-      # @form {"label": "Change ticket", "placeholder": "CHG-1234", "showIf": {"field": "env", "equals": "prod"}, "requiredIf": {"field": "env", "equals": "prod"}, "pattern": "^CHG-[0-9]{4}$", "patternError": "Use the format CHG-1234"}
+      # @form {"label": "Change ticket", "placeholder": "CHG-1234", "showIf": {"field": "env", "equals": "prod"}}
+      # @validate {"required": true, "pattern": "^CHG-[0-9]{4}$", "patternError": "Use the format CHG-1234"}
+      # @docs {"help": "The approved change record for this release."}
       ticket:
         type: string
         required: false

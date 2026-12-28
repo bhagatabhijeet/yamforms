@@ -10,10 +10,43 @@ export interface Predicate {
   in?: Value[];
 }
 
+export interface Docs {
+  summary?: string;
+  help?: string;
+  example?: string;
+  links?: { label: string; url: string }[];
+}
+
+export interface Usage {
+  when?: string[];
+  prerequisites?: string[];
+  notFor?: string[];
+  outcome?: string;
+}
+
+export interface ThemeSettings {
+  preset?: 'indigo' | 'emerald' | 'sunset';
+  mode?: 'dark' | 'light';
+  density?: 'comfortable' | 'compact';
+  /** A #rrggbb colour. */
+  accent?: string;
+}
+
+export interface Confirmation {
+  message: string;
+  /** Text of a checkbox the user must tick. */
+  acknowledge?: string;
+  when?: Predicate;
+}
+
+/** The rules for one field, merged from its annotations. */
 export interface Annotation {
   label?: string;
   placeholder?: string;
   widget?: 'input' | 'textarea';
+  group?: string;
+  /** Required by the form, whatever the native YAML says. */
+  required?: boolean;
   pattern?: string;
   patternError?: string;
   minLength?: number;
@@ -36,11 +69,18 @@ export interface Field {
   default?: Value;
   options: string[];
   form: Annotation;
+  docs?: Docs;
 }
 
 /** A compiled form. Compilers must reject circular field references. */
 export interface Form {
   fields: Field[];
+  /** Button text. The source of the form sets it. */
+  submitLabel?: string;
+  docs?: Docs;
+  usage?: Usage;
+  theme?: ThemeSettings;
+  confirm?: Confirmation;
 }
 
 export type ValidationResult =
@@ -66,7 +106,13 @@ export function isVisible(form: Form, field: Field, values: Values): boolean {
 export function isRequired(form: Form, field: Field, values: Values): boolean {
   const { requiredIf, forbiddenIf } = field.form;
   if (forbiddenIf && matches(form, values, forbiddenIf)) return false;
-  return field.required || (!!requiredIf && matches(form, values, requiredIf));
+  return field.required || field.form.required === true || (!!requiredIf && matches(form, values, requiredIf));
+}
+
+/** The confirmation that applies to the current values, if any. */
+export function confirmationFor(form: Form, values: Values): Confirmation | undefined {
+  const { confirm } = form;
+  return confirm && (!confirm.when || matches(form, values, confirm.when)) ? confirm : undefined;
 }
 
 /** The options a choice field offers for the current values. */

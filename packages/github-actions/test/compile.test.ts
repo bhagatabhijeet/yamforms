@@ -52,8 +52,12 @@ describe('compile errors', () => {
   it.each([
     ['bad JSON', '      # @form {oops}\n      a: {type: string}\n', 'not valid JSON'],
     ['unknown key', '      # @form {"lable": "A"}\n      a: {type: string}\n', 'unknown key'],
-    ['wrong type', '      # @form {"min": 1}\n      a: {type: string}\n', 'does not apply'],
+    ['wrong type', '      # @validate {"min": 1}\n      a: {type: string}\n', 'does not apply'],
     ['unknown field', '      # @form {"showIf": {"field": "b", "equals": "x"}}\n      a: {type: string}\n', 'unknown input'],
+    ['misspelled name', '      # @validte {"required": true}\n      a: {type: string}\n', 'not allowed here'],
+    ['planned name', '      # @secret {}\n      a: {type: string}\n', 'not supported yet'],
+    ['key in the wrong annotation', '      # @form {"pattern": "a"}\n      a: {type: string}\n', 'unknown key'],
+    ['half an @options', '      # @options {"map": {}}\n      a: {type: choice}\n', 'needs both'],
     ['detached', '      a:\n        # @form {"label": "A"}\n        type: string\n', 'not attached'],
     ['hidden and required', '      b: {type: boolean}\n      # @form {"showIf": {"field": "b", "equals": true}}\n      a: {type: string, required: true}\n', 'must not be required'],
     ['cycle', '      # @form {"showIf": {"field": "b", "equals": "x"}}\n      a: {type: string}\n      # @form {"showIf": {"field": "a", "equals": "x"}}\n      b: {type: string}\n', 'circular'],
@@ -63,12 +67,28 @@ describe('compile errors', () => {
 
   it('warns about stale options', () => {
     const { warnings } = compileWorkflow(workflow(
-      '      a: {type: string}\n      # @form {"optionsWhen": {"field": "a", "map": {"x": ["gone"]}}}\n      b: {type: choice, options: [y]}\n',
+      '      a: {type: string}\n      # @options {"dependsOn": "a", "map": {"x": ["gone"]}}\n      b: {type: choice, options: [y]}\n',
     ));
     expect(warnings[0]).toContain('gone');
   });
 
-  it('ignores @form text inside a script block', () => {
-    expect(compileWorkflow('on: workflow_dispatch\njobs:\n  a:\n    steps:\n      - run: |\n          # @form {}\n').errors).toEqual([]);
+  const above = (line: string) => compileWorkflow(`on:\n  ${line}\n  workflow_dispatch:\n`);
+
+  it('rejects unsafe links and unreadable accents', () => {
+    expect(above('# @docs {"links": [{"label": "x", "url": "javascript:alert(1)"}]}').errors[0]).toContain('links');
+    expect(above('# @theme {"accent": "#ffff00"}').errors[0]).toContain('accent');
+    expect(above('# @theme {"accent": "#4f46e5"}').errors).toEqual([]);
+  });
+
+  it('reads workflow annotations', () => {
+    const { form, errors } = compileWorkflow(example);
+    expect(errors).toEqual([]);
+    expect(form.usage?.when).toEqual(['Releasing a tested build']);
+    expect(form.confirm?.when).toEqual({ field: 'env', equals: 'prod' });
+    expect(form.fields[2]!.docs?.help).toContain('change record');
+  });
+
+  it('ignores other @ comments and script text', () => {
+    expect(compileWorkflow('# @author me\non: workflow_dispatch\njobs:\n  a:\n    steps:\n      - run: |\n          # @form {}\n').errors).toEqual([]);
   });
 });

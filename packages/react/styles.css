@@ -1,0 +1,65 @@
+.yf {
+  --yf-surface: #121a30;
+  --yf-input: #0b1020;
+  --yf-border: #334166;
+  --yf-text: #eef2ff;
+  --yf-muted: #94a3c8;
+  --yf-accent: #4f46e5;
+  --yf-danger: #f87171;
+  --yf-warn: #fbbf24;
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--yf-border);
+  border-top: 5px solid var(--yf-accent);
+  border-radius: 12px;
+  background: var(--yf-surface);
+  color: var(--yf-text);
+  font: 14px system-ui, sans-serif;
+}
+.yf[data-theme='emerald'][data-mode='dark'] { --yf-surface: #0d2621; --yf-input: #071714; --yf-border: #1f5246; --yf-accent: #047857; }
+.yf[data-theme='sunset'][data-mode='dark'] { --yf-surface: #2a1822; --yf-input: #1b1118; --yf-border: #5c3346; --yf-accent: #be123c; }
+.yf[data-theme='emerald'] { --yf-accent: #047857; }
+.yf[data-theme='sunset'] { --yf-accent: #be123c; }
+.yf[data-mode='light'] {
+  --yf-surface: #ffffff; --yf-input: #ffffff; --yf-border: #cbd5e1; --yf-text: #0f172a;
+  --yf-muted: #475569; --yf-danger: #b91c1c; --yf-warn: #92400e;
+}
+.yf[data-density='compact'] { gap: 10px; padding: 16px; font-size: 13px; }
+.yf fieldset { display: grid; gap: inherit; margin: 0; padding: 12px; border: 1px solid var(--yf-border); border-radius: 8px; }
+.yf legend { padding: 0 6px; font-weight: 700; }
+.yf a { display: block; color: inherit; }
+.yf-usage ul { margin: 4px 0 8px; }
+.yf-confirm { padding: 12px; border: 1px solid var(--yf-warn); border-radius: 8px; }
+.yf-confirm p { margin: 0 0 8px; }
+.yf-field { display: grid; gap: 6px; }
+.yf-field label { font-weight: 600; }
+.yf select, .yf textarea, .yf input[type='text'] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--yf-border);
+  border-radius: 8px;
+  background: var(--yf-input);
+  color: inherit;
+  font: inherit;
+}
+.yf input[type='checkbox'] { justify-self: start; width: 18px; height: 18px; accent-color: var(--yf-accent); }
+.yf [aria-invalid='true'] { border-color: var(--yf-danger); }
+.yf :focus-visible { outline: 2px solid var(--yf-accent); outline-offset: 2px; }
+.yf-hint, .yf-error { margin: 0; font-size: 12px; }
+.yf-hint { color: var(--yf-muted); }
+.yf-error { color: var(--yf-danger); }
+.yf-notice { color: var(--yf-warn); font-size: 12px; }
+.yf-notice:empty { display: none; }
+.yf button {
+  padding: 11px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--yf-accent);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.yf button:disabled { opacity: 0.6; cursor: wait; }

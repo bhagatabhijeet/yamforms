@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.jpg" alt="YamForms: YAML to beautiful forms" width="420">
+</p>
+
 # YamForms
 
 [![CI](https://github.com/bhagatabhijeet/yamforms/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bhagatabhijeet/yamforms/actions/workflows/ci.yml)
@@ -11,31 +15,38 @@ The first source is GitHub Actions: YamForms reads a `workflow_dispatch` workflo
 
 ![Design preview of the Deploy Service form for dev and prod](docs/assets/demo-form.svg)
 
-*Design preview. The form renderer is not built yet; the compiler and validation behind it work today.*
+*Design mock-up in two states. To use the working React renderer, run the [playground](#try-it).*
 
 ## From YAML to form
 
-Your workflow stays the only definition of the inputs. A `# @form` comment adds the rest, and GitHub ignores it.
+Your workflow stays the only definition of the inputs. `# @` comments add the rest, and GitHub ignores them.
 
 ```yaml
 on:
+  # @docs {"summary": "Deploys the service to one region."}
+  # @usage {"when": ["Releasing a tested build"], "prerequisites": ["The build passed CI"], "outcome": "The service runs in the chosen region."}
+  # @theme {"preset": "indigo"}
+  # @confirm {"message": "This changes production.", "acknowledge": "I have checked the change window", "when": {"field": "env", "equals": "prod"}}
   workflow_dispatch:
     inputs:
-      # @form {"label": "Environment"}
+      # @form {"label": "Environment", "group": "Target"}
       env:
         type: choice
         options: [dev, prod]
         default: dev
         required: true
 
-      # @form {"label": "Region", "optionsWhen": {"field": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}}
+      # @form {"label": "Region", "group": "Target"}
+      # @options {"dependsOn": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}
       region:
         type: choice
         options: [us-east-1, eu-west-1]
         default: us-east-1
         required: true
 
-      # @form {"label": "Change ticket", "showIf": {"field": "env", "equals": "prod"}, "requiredIf": {"field": "env", "equals": "prod"}, "pattern": "^CHG-[0-9]{4}$"}
+      # @form {"label": "Change ticket", "placeholder": "CHG-1234", "showIf": {"field": "env", "equals": "prod"}}
+      # @validate {"required": true, "pattern": "^CHG-[0-9]{4}$", "patternError": "Use the format CHG-1234"}
+      # @docs {"help": "The approved change record for this release."}
       ticket:
         type: string
         required: false
@@ -44,9 +55,10 @@ on:
 ## Features
 
 - **No second schema.** Names, types, options and defaults come from the workflow.
-- **Dependent dropdowns** with `optionsWhen`.
+- **Dependent dropdowns** with `@options`.
 - **Conditional fields** with `showIf`, `requiredIf` and `forbiddenIf`.
 - **Validation** with patterns, lengths and ranges, using the same code in browser and server.
+- **Guidance in the form** with `@usage`, `@docs` and `@confirm`, and a look set by `@theme`.
 - **Mistakes are reported** when the workflow is compiled: misspelled keys, unknown fields, circular rules.
 
 ## Try it
@@ -59,6 +71,7 @@ cd yamforms
 corepack pnpm install
 corepack pnpm test
 node examples/demo.mjs
+corepack pnpm playground   # edit YAML, use the form
 ```
 
 ## Packages
@@ -67,7 +80,7 @@ node examples/demo.mjs
 |---|---|---|
 | [`@yamforms/core`](packages/core) | Form model, rules and validation | Working |
 | [`@yamforms/github-actions`](packages/github-actions) | Workflow file to form | Working |
-| `@yamforms/react` | Form renderer and themes | Planned |
+| [`@yamforms/react`](packages/react) | Form renderer and themes | Working |
 | `@yamforms/cli` | Lint annotations in pull requests | Planned |
 
 ## Documentation

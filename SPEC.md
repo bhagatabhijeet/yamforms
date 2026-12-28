@@ -5,7 +5,7 @@ YamForms turns YAML into validated, interactive web forms. v0.1 has one source: 
 ## 1. Principles
 
 1. The workflow YAML is the only definition of the inputs. There is no companion schema file.
-2. YamForms adds presentation and validation through `# @form` comments. GitHub ignores them.
+2. YamForms adds presentation and validation through `# @` comments. GitHub ignores them.
 3. YamForms reads workflow files and never writes them.
 
 ## 2. Example
@@ -14,23 +14,30 @@ YamForms turns YAML into validated, interactive web forms. v0.1 has one source: 
 name: Deploy Service
 
 on:
+  # @docs {"summary": "Deploys the service to one region."}
+  # @usage {"when": ["Releasing a tested build"], "prerequisites": ["The build passed CI"], "outcome": "The service runs in the chosen region."}
+  # @theme {"preset": "indigo"}
+  # @confirm {"message": "This changes production.", "acknowledge": "I have checked the change window", "when": {"field": "env", "equals": "prod"}}
   workflow_dispatch:
     inputs:
-      # @form {"label": "Environment"}
+      # @form {"label": "Environment", "group": "Target"}
       env:
         type: choice
         options: [dev, prod]
         default: dev
         required: true
 
-      # @form {"label": "Region", "optionsWhen": {"field": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}}
+      # @form {"label": "Region", "group": "Target"}
+      # @options {"dependsOn": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}
       region:
         type: choice
         options: [us-east-1, eu-west-1]
         default: us-east-1
         required: true
 
-      # @form {"label": "Change ticket", "showIf": {"field": "env", "equals": "prod"}, "requiredIf": {"field": "env", "equals": "prod"}, "pattern": "^CHG-[0-9]{4}$", "patternError": "Use the format CHG-1234"}
+      # @form {"label": "Change ticket", "placeholder": "CHG-1234", "showIf": {"field": "env", "equals": "prod"}}
+      # @validate {"required": true, "pattern": "^CHG-[0-9]{4}$", "patternError": "Use the format CHG-1234"}
+      # @docs {"help": "The approved change record for this release."}
       ticket:
         type: string
         required: false
@@ -46,24 +53,38 @@ jobs:
         run: echo "Deploying to $TARGET in $REGION"
 ```
 
-## 3. Annotation format
+## 3. Annotations
 
-- One line, `# @form ` followed by a JSON object.
-- It belongs to the input whose name is on the next non-blank, non-comment line.
-- Unknown keys, invalid JSON and annotations attached to nothing are errors.
+Each annotation is one comment line: `# @name ` followed by a JSON object. Field annotations go directly above an input name. Workflow annotations go directly above `workflow_dispatch:`, which must be written as a key.
 
-| Key | Applies to | Meaning |
+| Annotation | Where | Keys |
 |---|---|---|
-| `label`, `placeholder` | all | Display text |
-| `widget` | string | `input` (default) or `textarea` |
-| `pattern`, `patternError` | string | Regular expression and its message |
-| `minLength`, `maxLength` | string | Length bounds |
-| `min`, `max` | number | Value bounds |
-| `showIf` | all | Show the field only when the predicate is true |
-| `requiredIf`, `forbiddenIf` | all | Conditional rules; `forbiddenIf` on a boolean forbids `true` |
-| `optionsWhen` | choice | `{field, map}`: narrow the options by another field's value |
+| `@form` | field | `label`, `placeholder`, `widget` (`input`, `textarea`), `group`, `showIf` |
+| `@validate` | field | `required`, `requiredIf`, `forbiddenIf`, `pattern`, `patternError`, `minLength`, `maxLength`, `min`, `max` |
+| `@options` | choice field | `dependsOn` and `map`: narrow the options by another field's value |
+| `@docs` | field or workflow | `summary`, `help`, `example`, `links` (`label` and an http or https `url`) |
+| `@usage` | workflow | `when`, `prerequisites`, `notFor` (lists), `outcome` |
+| `@theme` | workflow | `preset` (`indigo`, `emerald`, `sunset`), `mode` (`dark`, `light`), `density` (`comfortable`, `compact`), `accent` (`#rrggbb` with 4.5:1 contrast against white) |
+| `@confirm` | workflow | `message`, `acknowledge` (checkbox text), `when` |
 
-A predicate is `{"field": name}` plus exactly one of `equals`, `notEquals` or `in`.
+A predicate, used by `showIf`, `requiredIf`, `forbiddenIf` and `when`, is `{"field": name}` plus exactly one of `equals`, `notEquals` or `in`.
+
+Unknown names with JSON, unknown keys, invalid JSON, repeated annotations and annotations attached to nothing are errors.
+
+### Planned
+
+These names are reserved, and using one is an error today, so nobody believes it is in effect.
+
+| Annotation | Purpose | To settle first |
+|---|---|---|
+| `@access` | Who may run the workflow | Conflicts with section 8: anyone who can push a branch could grant themselves access. It could only restrict, or be read from the default branch. |
+| `@secret` | Sensitive values | Masking in the form does not make a `workflow_dispatch` input secret. Use GitHub secrets for secrets. |
+| `@audit` | Audit metadata | A branch author must not be able to weaken the audit trail. |
+| `@run` | Progress and result links | |
+| `@preset` | Saved input combinations | |
+| `@deprecated` | Deprecation notices | |
+
+`@confirm` is a prompt in the form. The server does not check it, so it is not an approval.
 
 ## 4. Evaluation rules
 
@@ -114,7 +135,7 @@ Dispatching with the app's token lets a user do something their own GitHub accou
 - Regular expressions are evaluated with a linear-time engine such as RE2.
 - Inputs are recorded in the audit log, so they must not carry secrets.
 
-**Limit:** `# @form` rules apply only to runs started through YamForms. The GitHub Actions tab and the API bypass them. Anything that must always hold has to be checked inside the workflow or with environment protection rules.
+**Limit:** Annotation rules apply only to runs started through YamForms. The GitHub Actions tab and the API bypass them. Anything that must always hold has to be checked inside the workflow or with environment protection rules.
 
 ## 9. Packages
 
@@ -122,7 +143,7 @@ Dispatching with the app's token lets a user do something their own GitHub accou
 |---|---|---|
 | `@yamforms/core` | Form model, rules and validation, independent of GitHub | started |
 | `@yamforms/github-actions` | Compiles a workflow file into a form | started |
-| `@yamforms/react` | Form renderer | not started |
+| `@yamforms/react` | Form renderer | started |
 | `@yamforms/cli` | `yamforms lint` | not started |
 
 ## 10. Scope
@@ -141,3 +162,4 @@ Later: live run status, themes, external validators (tickets, freeze windows), f
 1. Is delegation to users without write access needed in v0.1? Dropping it removes most of the security work.
 2. Is self-hosted first the right order?
 3. Is GitHub Enterprise Server support needed? Its API may lag behind github.com.
+4. How does a non-GitHub YAML form declare what its button does? A `submit` block with a label and an HTTP target is one option. A server must only call targets the operator has allowed. Submitted values are currently all strings, which generic forms may need to change.

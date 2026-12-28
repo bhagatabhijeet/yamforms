@@ -1,0 +1,11 @@
+{
+  "name": "playground",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": {
+    "@yamforms/core": "workspace:*",
+    "@yamforms/github-actions": "workspace:*",
+    "@yamforms/react": "workspace:*"
+  }
+}

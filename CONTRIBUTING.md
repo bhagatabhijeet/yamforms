@@ -11,6 +11,7 @@ You need Node.js 24.
 ```sh
 corepack pnpm install
 corepack pnpm test   # builds, then runs the tests
+corepack pnpm playground   # try the form in a browser
 ```
 
 ## Layout
@@ -18,7 +19,8 @@ corepack pnpm test   # builds, then runs the tests
 ```
 packages/core             form model, rules, validation (no GitHub or YAML knowledge)
 packages/github-actions   workflow YAML to form
-examples/                 runnable demo
+packages/react            form renderer
+examples/                 demo script and playground
 docs/                     user documentation
 ```
 
@@ -58,7 +60,7 @@ Mark breaking changes with `!`, for example `feat(core)!: rename optionsFor`.
 - New behavior has a test
 - `SPEC.md` and `docs/usage.md` match the change
 
-A new `# @form` key touches the `Annotation` type and checks in `core`, the `KEYS` table in `github-actions`, tests and both documents.
+A new annotation key touches the types and checks in `core`, the key tables in `github-actions`, the renderer if it shows, tests and both documents.
 
 ## Security
 

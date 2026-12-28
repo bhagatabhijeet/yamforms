@@ -1,0 +1,30 @@
+{
+  "name": "@yamforms/react",
+  "version": "0.0.0",
+  "description": "React renderer for yamforms",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./styles.css"
+  },
+  "files": [
+    "dist",
+    "styles.css"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "dependencies": {
+    "@yamforms/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@yamforms/github-actions": "workspace:*"
+  }
+}

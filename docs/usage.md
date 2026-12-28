@@ -2,7 +2,7 @@
 
 YamForms compiles a GitHub Actions workflow into a form, validates what the user enters, and returns the `inputs` to send to GitHub.
 
-It does not yet render the form, sign users in or call GitHub for you.
+It does not sign users in or call GitHub for you.
 
 ## Install
 
@@ -12,32 +12,47 @@ The packages are not on npm yet. Build them from a clone, with Node.js 24:
 corepack pnpm install
 corepack pnpm build
 node examples/demo.mjs
+corepack pnpm playground
 ```
+
+The playground compiles the YAML you type and shows the form and the payload. It sends nothing to GitHub.
 
 ## 1. Annotate your workflow
 
-Put one `# @form` line, containing JSON, directly above an input name. An input without one still appears in the form, with its native type and options.
+Each annotation is one comment line containing JSON. An input without any still appears in the form, with its native type and options.
 
 ```yaml
 on:
+  # @usage {"when": ["Publishing a release"]}
   workflow_dispatch:
     inputs:
-      # @form {"label": "Release notes", "widget": "textarea", "minLength": 10}
+      # @form {"label": "Release notes", "widget": "textarea"}
+      # @validate {"minLength": 10}
       notes:
         type: string
 ```
 
-| Key | Applies to | Meaning |
-|---|---|---|
-| `label`, `placeholder` | all | Display text |
-| `widget` | string | `input` or `textarea` |
-| `pattern`, `patternError` | string | [RE2](https://github.com/google/re2/wiki/Syntax) expression and its message. Lookarounds and backreferences are not supported. |
-| `minLength`, `maxLength` | string | Length bounds |
-| `min`, `max` | number | Value bounds |
-| `showIf` | all | Show the field only when the rule is true |
-| `requiredIf` | all | Require the field when the rule is true |
-| `forbiddenIf` | all | Disallow a value when the rule is true |
-| `optionsWhen` | choice | Narrow the options by another field's value |
+Above an input:
+
+| Annotation | Use it for |
+|---|---|
+| `@form` | `label`, `placeholder`, `widget`, `group`, `showIf` |
+| `@validate` | `required`, `requiredIf`, `forbiddenIf`, `pattern`, `patternError`, lengths and ranges |
+| `@options` | `dependsOn` and `map`, for dependent dropdowns |
+| `@docs` | `help`, `example`, `links` |
+
+Above `workflow_dispatch:`:
+
+| Annotation | Use it for |
+|---|---|
+| `@usage` | `when`, `prerequisites`, `notFor`, `outcome` |
+| `@docs` | `summary`, `links` |
+| `@theme` | `preset`, `mode`, `density`, `accent` |
+| `@confirm` | `message`, `acknowledge`, `when` |
+
+[The specification](../SPEC.md#3-annotations) lists every value.
+
+`pattern` uses [RE2 syntax](https://github.com/google/re2/wiki/Syntax), without lookarounds or backreferences.
 
 ### Rules
 
@@ -53,8 +68,8 @@ A rule names another input and uses exactly one operator:
 
 List every option in the native `options`, then narrow them:
 
-```json
-{"optionsWhen": {"field": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}}
+```yaml
+# @options {"dependsOn": "env", "map": {"dev": ["us-east-1"], "prod": ["us-east-1", "eu-west-1"]}}
 ```
 
 A value of `env` with no entry in `map` leaves all options available.
@@ -69,7 +84,18 @@ const { form, errors, warnings } = compileWorkflow(yamlText);
 
 Do not dispatch a form that has `errors`. `warnings` are safe to show and continue.
 
-## 3. Drive the form
+## 3. Render the form
+
+```tsx
+import { YamForm } from '@yamforms/react';
+import '@yamforms/react/styles.css';
+
+<YamForm form={form} theme="indigo" onSubmit={(inputs) => sendToYourServer(inputs)} />;
+```
+
+The component applies the rules, clears selections that are no longer allowed and calls `onSubmit` only with valid inputs. The `theme` and `mode` props override `@theme`.
+
+### Without React
 
 ```ts
 import { isRequired, isVisible, optionsFor } from '@yamforms/core';
@@ -87,6 +113,8 @@ for (const field of form.fields) {
 When a selected option is no longer in `optionsFor`, clear it and tell the user.
 
 ## 4. Validate and dispatch
+
+On your server, compile the workflow again and validate what the browser sent before dispatching.
 
 ```ts
 import { validate } from '@yamforms/core';

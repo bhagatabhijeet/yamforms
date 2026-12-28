@@ -5,12 +5,22 @@
   "license": "MIT",
   "packageManager": "pnpm@12.31.0",
   "scripts": {
-    "build": "tsc -b packages/core packages/github-actions",
-    "test": "tsc -b packages/core packages/github-actions && vitest run"
+    "build": "tsc -b packages/core packages/github-actions packages/react",
+    "playground": "tsc -b packages/core packages/github-actions packages/react && vite examples/playground",
+    "test": "tsc -b packages/core packages/github-actions packages/react && vitest run"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^29.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
